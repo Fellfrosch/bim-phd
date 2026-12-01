@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>СИМ Матрица за оценка на готовността</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<!-- Chart.js 4.4.1 (MIT) се зарежда от хранилището, а не от външен CDN -->
+<script src="vendor/chart.umd.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -585,6 +586,8 @@
         </div>
       </div>
 
+      <div id="ts-widget" style="margin-bottom:0.75rem;"></div>
+
       <div class="submit-row">
         <button type="submit" class="submit-btn" id="submit-btn">Изпрати оценката</button>
         <span class="submit-status" id="submit-status" role="status" aria-live="polite"></span>
@@ -603,6 +606,8 @@
     <span id="privacy"></span><strong>Защита на личните данни (GDPR):</strong> Данни се изпращат само ако натиснете бутона „Изпрати оценката“. Използването на матрицата без изпращане не записва нищо. Изпратените оценки и отговорите за организацията се съхраняват без име, имейл, IP адрес или друг идентификатор. Използват се единствено за целите на докторско изследване на тема внедряване на СИМ в българската проектантска практика (УАСГ, София), не се използват за търговски или други цели, не се предоставят на трети лица и се публикуват само в обобщен вид. Съхраняват се до приключване на изследването.
     <br><br>
     Данните за контакт (име, имейл, фирма) са по желание и се записват само ако отметнете съгласието за консултация. Съхраняват се отделно от анонимните отговори, заедно с копие на вашата оценка, и се използват единствено, за да се свържем с вас относно консултацията. Основание за обработването е вашето съгласие (чл. 6, ал. 1, б. „а“ от Регламент (ЕС) 2016/679), което можете да оттеглите по всяко време. Данните за контакт се изтриват автоматично след 12 месеца или по-рано при поискване.
+    <br><br>
+    За защита от автоматизирани злоупотреби страницата използва Cloudflare Turnstile, който проверява дали изпращането е направено от човек. Cloudflare обработва техническа информация за браузъра само за тази проверка; тя не се записва в базата на изследването.
     <br><br>
     Администратор на данните: Петър Пенчев, докторант в УАСГ. Данните се съхраняват в база данни на Cloudflare, разположена в Европейския съюз, с достъп само за изследователя. Имате право на достъп, коригиране и изтриване на данните си, както и право на жалба до Комисията за защита на личните данни (<a href="https://www.cpdp.bg" target="_blank" rel="noopener">cpdp.bg</a>). За въпроси и искания: <a href="mailto:petar.ppenchev@gmail.com">petar.ppenchev@gmail.com</a>.
   </div>
@@ -949,7 +954,20 @@ function updateAll() {
 // ---- Изпращане на оценката (Cloudflare Worker + D1, EU) ----
 const SUBMIT_CONFIG = {
   endpoint: 'https://bim-phd-api.petar-ppenchev.workers.dev/submit',
-  version: '1.0'   // сменете при промяна на критериите, за да се разграничават данните
+  version: '1.0',   // сменете при промяна на критериите, за да се разграничават данните
+  turnstileSitekey: '0x4AAAAAAGa1jpI6_lRytLeb',
+  turnstileAction: 'assessment'
+};
+
+// Cloudflare Turnstile (защита от ботове). Обикновено е невидим и се показва само ако е нужна проверка.
+let turnstileWidgetId;
+window.onTurnstileLoad = () => {
+  turnstileWidgetId = window.turnstile.render('#ts-widget', {
+    sitekey: SUBMIT_CONFIG.turnstileSitekey,
+    action: SUBMIT_CONFIG.turnstileAction,
+    appearance: 'interaction-only',
+    language: 'bg'
+  });
 };
 
 // Трябва да съвпадат с CONTEXT_OPTIONS в api/worker.js
@@ -1023,6 +1041,16 @@ document.getElementById('submit-form').addEventListener('submit', async (e) => {
     return;
   }
 
+  if (!window.turnstile || turnstileWidgetId === undefined) {
+    setStatus('Защитата от ботове (Cloudflare Turnstile) не се зареди. Ако ползвате блокер на реклами, разрешете challenges.cloudflare.com и презаредете страницата.', 'err');
+    return;
+  }
+  const turnstileToken = window.turnstile.getResponse(turnstileWidgetId);
+  if (!turnstileToken) {
+    setStatus('Проверката за защита от ботове още не е готова. Изчакайте няколко секунди и опитайте отново.', 'err');
+    return;
+  }
+
   const context = {};
   CONTEXT_FIELDS.forEach(f => { context[f.key] = document.getElementById('ctx-' + f.key).value; });
 
@@ -1030,6 +1058,7 @@ document.getElementById('submit-form').addEventListener('submit', async (e) => {
     version: SUBMIT_CONFIG.version,
     scores: [...values],
     context,
+    turnstile: turnstileToken,
     website: document.getElementById('c-website').value
   };
   if (consent) payload.contact = { consent: true, name, email, company };
@@ -1059,7 +1088,12 @@ document.getElementById('submit-form').addEventListener('submit', async (e) => {
     btn.textContent = 'Изпрати оценката';
     setStatus(err.message === 'rate_limited'
       ? 'Твърде много опити. Моля, опитайте отново след минута.'
-      : 'Изпращането не успя. Моля, проверете връзката и опитайте отново.', 'err');
+      : err.message === 'turnstile'
+        ? 'Проверката за защита от ботове не мина. Моля, изчакайте няколко секунди и опитайте отново.'
+        : 'Изпращането не успя. Моля, проверете връзката и опитайте отново.', 'err');
+  } finally {
+    // Turnstile токените са еднократни — нов токен за всеки следващ опит
+    if (window.turnstile && turnstileWidgetId !== undefined) window.turnstile.reset(turnstileWidgetId);
   }
 });
 
@@ -1068,5 +1102,6 @@ buildContext();
 buildChart();
 updateAll();
 </script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer></script>
 </body>
 </html>
