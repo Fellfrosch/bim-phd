@@ -15,22 +15,24 @@
 
 | Част | Къде |
 |---|---|
-| Страница | `index.html` (GitHub Pages) |
-| API | Cloudflare Worker `bim-phd-api`, код в `api/worker.js` |
+| Страница | `index.html` (GitHub Pages). Chart.js се зарежда от `vendor/`, не от външен CDN. |
+| Публично API | Cloudflare Worker `bim-phd-api`, код в `api/worker.js` |
+| Достъп до данните | Cloudflare Worker `bim-phd-admin`, код в `api/admin.js`, зад Cloudflare Access |
 | База | Cloudflare D1 `bim-phd-db`, юрисдикция EU, схема в `api/schema.sql` |
 
-Endpoint: `https://bim-phd-api.petar-ppenchev.workers.dev/submit`. Приема заявки само от `https://fellfrosch.github.io`. Има ограничение от 10 заявки в минута на потребител и скрито поле капан за ботове.
+### Защита
+
+- **Cloudflare Turnstile** (action `assessment`): всяко изпращане носи еднократен токен, който `bim-phd-api` проверява при Cloudflare (success, action и hostname `fellfrosch.github.io`). При грешка заявката се отказва.
+- `bim-phd-api` приема заявки само от `https://fellfrosch.github.io`, с ограничение 10 заявки в минута на IP и скрито поле капан.
+- Публичното API няма функция за четене на данни.
 
 ### Изтегляне на данните
 
-CSV файл, който се отваря директно в Excel:
+Отвори https://bim-phd-admin.petar-ppenchev.workers.dev/ . Cloudflare Access изпраща еднократен код на `petar.ppenchev@gmail.com`. След вход страницата показва броя записи и бутони за изтегляне на CSV (отваря се в Excel).
 
-```
-https://bim-phd-api.petar-ppenchev.workers.dev/export?table=assessments&token=<EXPORT_TOKEN>
-https://bim-phd-api.petar-ppenchev.workers.dev/export?table=contacts&token=<EXPORT_TOKEN>
-```
+Защитата е на две нива. Access пуска само разрешения имейл, а Worker-ът сам проверява подписа на Access токена (aud, издател, срок, имейл). Ако Access някога бъде изключен по погрешка, Worker-ът пак отказва достъп. За да дадеш достъп на друг човек, добави имейла му в Access политиката **и** в променливата `ALLOWED_EMAILS` на `bim-phd-admin`.
 
-`EXPORT_TOKEN` е тайна на Worker-а и не се пази в хранилището. Данните могат да се разглеждат и в Cloudflare → Storage & Databases → D1 → `bim-phd-db` → Console.
+Данните могат да се разглеждат и в Cloudflare → Storage & Databases → D1 → `bim-phd-db` → Console.
 
 ### При промяна на критериите или въпросите
 
