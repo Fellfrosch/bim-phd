@@ -327,10 +327,115 @@
     white-space: nowrap;
   }
 
+  /* ---- Изпращане на оценката ---- */
+  .submit-panel { margin-top: 2rem; }
+  .submit-intro {
+    font-size: 13px;
+    color: #5f5e5a;
+    margin-bottom: 1.25rem;
+    max-width: 760px;
+  }
+  .contact-box {
+    background: #f9f8f5;
+    border: 0.5px solid #e8e7e2;
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .contact-title {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 0.2rem;
+  }
+  .contact-sub {
+    font-size: 12px;
+    color: #888780;
+    margin-bottom: 0.85rem;
+  }
+  .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 0.85rem;
+  }
+  @media (max-width: 700px) {
+    .contact-grid { grid-template-columns: 1fr; }
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: #5f5e5a;
+    margin-bottom: 3px;
+  }
+  .field input, .field select {
+    width: 100%;
+    font: inherit;
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 0.5px solid #d3d1c7;
+    border-radius: 6px;
+    background: #fff;
+    color: #1a1a18;
+  }
+  .field select { cursor: pointer; }
+  .context-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 900px) {
+    .context-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) {
+    .context-grid { grid-template-columns: 1fr; }
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: #185fa5;
+    box-shadow: 0 0 0 2px rgba(24, 95, 165, 0.15);
+  }
+  .consent-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 12px;
+    color: #2c2c2a;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  .consent-row input { margin-top: 3px; flex-shrink: 0; cursor: pointer; }
+  .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .submit-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .submit-btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    background: #185fa5;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .submit-btn:hover:not(:disabled) { background: #0c447c; }
+  .submit-btn:disabled { background: #b4b2a9; cursor: default; }
+  .submit-status { font-size: 13px; }
+  .submit-status.ok { color: #3b6d11; }
+  .submit-status.err { color: #a32d2d; }
+  .privacy-link { font-size: 12px; color: #185fa5; }
+  .footer-note a { color: #185fa5; }
+
   @media print {
     body { background: #fff; }
     .layout { grid-template-columns: 1fr; }
     .right-col { position: static; }
+    .submit-panel { display: none; }
   }
 </style>
 </head>
@@ -436,15 +541,70 @@
           <div class="result-actions-title">Приоритетни действия:</div>
           <div id="result-action-list"></div>
         </div>
+        <a href="#submit-panel" id="result-submit-link" style="display:block;margin-top:0.85rem;font-size:12px;font-weight:500;">Изпратете оценката за изследването ↓</a>
       </div>
 
     </div>
+  </div>
+
+  <div class="panel submit-panel" id="submit-panel">
+    <div class="panel-title">Изпратете оценката си за изследването</div>
+    <p class="submit-intro">След като оцените всички критерии, можете да изпратите резултата си. Така подпомагате докторско изследване за СИМ готовността на проектантските организации в България. Отговорите се записват анонимно и се използват само за изследването.</p>
+
+    <form id="submit-form" novalidate>
+      <div class="contact-box">
+        <div class="contact-title">За вашата организация <span style="font-weight:400;color:#888780;">(по желание, анонимно)</span></div>
+        <div class="contact-sub">Тези отговори помагат резултатите да се сравняват по групи, например малки срещу големи бюра. Не ви идентифицират.</div>
+        <div class="context-grid" id="context-grid"></div>
+      </div>
+
+      <div class="contact-box">
+        <div class="contact-title">Желаете ли консултация? <span style="font-weight:400;color:#888780;">(по желание)</span></div>
+        <div class="contact-sub">Оставете данни за контакт, ако искате да се свържем с вас, за да обсъдим резултатите и следващите стъпки. Ако не желаете, оставете полетата празни. Оценката пак ще бъде изпратена анонимно.</div>
+        <div class="contact-grid">
+          <div class="field">
+            <label for="c-name">Име</label>
+            <input type="text" id="c-name" name="name" maxlength="120" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="c-email">Имейл</label>
+            <input type="email" id="c-email" name="email" maxlength="160" autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="c-company">Фирма</label>
+            <input type="text" id="c-company" name="company" maxlength="160" autocomplete="organization">
+          </div>
+        </div>
+        <label class="consent-row">
+          <input type="checkbox" id="c-consent">
+          <span>Желая да бъда потърсен/а за консултация и се съгласявам данните ми за контакт да бъдат използвани единствено с тази цел.</span>
+        </label>
+        <div class="hp-field" aria-hidden="true">
+          <label for="c-website">Не попълвайте това поле</label>
+          <input type="text" id="c-website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <button type="submit" class="submit-btn" id="submit-btn">Изпрати оценката</button>
+        <span class="submit-status" id="submit-status" role="status" aria-live="polite"></span>
+      </div>
+      <div style="margin-top:0.6rem;">
+        <a href="#privacy" class="privacy-link">Как обработваме данните →</a>
+      </div>
+    </form>
   </div>
 
   <div class="footer-note">
     <strong>Източници и методологична бележка:</strong> Матрицата е разработена въз основа на BIM Competency Framework (Scottish Futures Trust / CITB, 2018), Succar, B. (2009) BIM maturity model, и БДС EN ISO 19650-1:2019. Критериите са адаптирани към специфичните условия на проектантската практика в България, отчитайки нормативната рамка по ЗУТ и Наредба №4. Оценяването е предназначено за самодиагностика на проектантски организации преди преминаване към Стъпка 1 от предложения петстъпков модел (вж. т. 4.3 от настоящата разработка).
     <br><br>
     <strong>Препоръка за употреба:</strong> Оценката следва да се извърши от мениджмънта в съвместна работна сесия с потенциалните членове на СИМ ядрото. Резултатите са отправна точка за диагностичния доклад (Стъпка 1) и не представляват окончателна атестация.
+    <br><br>
+    <span id="privacy"></span><strong>Защита на личните данни (GDPR):</strong> Данни се изпращат само ако натиснете бутона „Изпрати оценката“. Използването на матрицата без изпращане не записва нищо. Изпратените оценки и отговорите за организацията се съхраняват без име, имейл, IP адрес или друг идентификатор. Използват се единствено за целите на докторско изследване на тема внедряване на СИМ в българската проектантска практика (УАСГ, София), не се използват за търговски или други цели, не се предоставят на трети лица и се публикуват само в обобщен вид. Съхраняват се до приключване на изследването.
+    <br><br>
+    Данните за контакт (име, имейл, фирма) са по желание и се записват само ако отметнете съгласието за консултация. Съхраняват се отделно от анонимните отговори, заедно с копие на вашата оценка, и се използват единствено, за да се свържем с вас относно консултацията. Основание за обработването е вашето съгласие (чл. 6, ал. 1, б. „а“ от Регламент (ЕС) 2016/679), което можете да оттеглите по всяко време. Данните за контакт се изтриват автоматично след 12 месеца или по-рано при поискване.
+    <br><br>
+    Администратор на данните: Петър Пенчев, докторант в УАСГ. Данните се съхраняват в база данни на Cloudflare, разположена в Европейския съюз, с достъп само за изследователя. Имате право на достъп, коригиране и изтриване на данните си, както и право на жалба до Комисията за защита на личните данни (<a href="https://www.cpdp.bg" target="_blank" rel="noopener">cpdp.bg</a>). За въпроси и искания: <a href="mailto:petar.ppenchev@gmail.com">petar.ppenchev@gmail.com</a>.
   </div>
 
 </div>
@@ -778,6 +938,7 @@ function updateAll() {
   card.querySelector('.result-desc').textContent = result.desc;
   card.querySelector('.result-actions').style.borderTopColor = result.borderColor + '44';
   card.querySelector('.result-actions-title').style.color = result.textColor;
+  document.getElementById('result-submit-link').style.color = result.textColor;
 
   const actionList = document.getElementById('result-action-list');
   actionList.innerHTML = result.actions.map(a =>
@@ -785,7 +946,125 @@ function updateAll() {
   ).join('');
 }
 
+// ---- Изпращане на оценката (Cloudflare Worker + D1, EU) ----
+const SUBMIT_CONFIG = {
+  endpoint: 'https://bim-phd-api.petar-ppenchev.workers.dev/submit',
+  version: '1.0'   // сменете при промяна на критериите, за да се разграничават данните
+};
+
+// Трябва да съвпадат с CONTEXT_OPTIONS в api/worker.js
+const CONTEXT_FIELDS = [
+  { key: 'org_size', label: 'Брой служители', options: ['1', '2–5', '6–10', '11–50', '51–250', 'над 250'] },
+  { key: 'org_profile', label: 'Профил на организацията', options: [
+    'Архитектурно бюро',
+    'Инженерно бюро — конструкции',
+    'Инженерно бюро — инсталации',
+    'Мултидисциплинарно / генерален проектант',
+    'Строителна фирма',
+    'Инвеститор / възложител / администрация',
+    'Друго'
+  ] },
+  { key: 'respondent_role', label: 'Вашата роля', options: [
+    'Управител / съдружник',
+    'Ръководител проект',
+    'Проектант (архитект или инженер)',
+    'BIM мениджър / координатор',
+    'Друго'
+  ] },
+  { key: 'region', label: 'Местоположение', options: ['София', 'Пловдив', 'Варна', 'Бургас', 'Друг град в България', 'Извън България'] }
+];
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+let submitted = false;
+
+function buildContext() {
+  const grid = document.getElementById('context-grid');
+  CONTEXT_FIELDS.forEach(f => {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    const label = document.createElement('label');
+    label.htmlFor = 'ctx-' + f.key;
+    label.textContent = f.label;
+    const select = document.createElement('select');
+    select.id = 'ctx-' + f.key;
+    select.add(new Option('— не посочвам —', ''));
+    f.options.forEach(o => select.add(new Option(o, o)));
+    wrap.append(label, select);
+    grid.appendChild(wrap);
+  });
+}
+
+function setStatus(msg, type) {
+  const el = document.getElementById('submit-status');
+  el.textContent = msg;
+  el.className = 'submit-status' + (type ? ' ' + type : '');
+}
+
+document.getElementById('submit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (submitted) return;
+
+  const btn = document.getElementById('submit-btn');
+  const nameEl = document.getElementById('c-name');
+  const emailEl = document.getElementById('c-email');
+  const companyEl = document.getElementById('c-company');
+  const consent = document.getElementById('c-consent').checked;
+  const name = nameEl.value.trim();
+  const email = emailEl.value.trim();
+  const company = companyEl.value.trim();
+
+  if ((name || email || company) && !consent) {
+    setStatus('За да ви потърсим, отметнете съгласието за консултация. Ако не желаете, изчистете полетата за контакт.', 'err');
+    return;
+  }
+  if (consent && !EMAIL_RE.test(email)) {
+    setStatus('Моля, въведете валиден имейл, за да можем да се свържем с вас.', 'err');
+    emailEl.focus();
+    return;
+  }
+
+  const context = {};
+  CONTEXT_FIELDS.forEach(f => { context[f.key] = document.getElementById('ctx-' + f.key).value; });
+
+  const payload = {
+    version: SUBMIT_CONFIG.version,
+    scores: [...values],
+    context,
+    website: document.getElementById('c-website').value
+  };
+  if (consent) payload.contact = { consent: true, name, email, company };
+
+  btn.disabled = true;
+  btn.textContent = 'Изпращане…';
+  setStatus('', '');
+
+  try {
+    // text/plain избягва CORS preflight; Worker-ът чете тялото като JSON
+    const res = await fetch(SUBMIT_CONFIG.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || String(res.status));
+
+    submitted = true;
+    btn.textContent = 'Изпратено ✓';
+    document.querySelectorAll('#submit-form input, #submit-form select').forEach(el => { el.disabled = true; });
+    setStatus(consent
+      ? 'Благодаря! Оценката е изпратена и ще се свържем с вас за консултация.'
+      : 'Благодаря! Оценката е изпратена анонимно.', 'ok');
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Изпрати оценката';
+    setStatus(err.message === 'rate_limited'
+      ? 'Твърде много опити. Моля, опитайте отново след минута.'
+      : 'Изпращането не успя. Моля, проверете връзката и опитайте отново.', 'err');
+  }
+});
+
 buildCriteria();
+buildContext();
 buildChart();
 updateAll();
 </script>
